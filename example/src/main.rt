@@ -1,0 +1,93 @@
+// Copyright 2026 The tiny-keccak-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Hashes as Ethereum does, and proves of what.
+
+#![targets("x86_64-linux")]
+
+use tiny_keccak::{keccak256, Hasher, Keccak, Sha3, Shake, TupleHash, Xof};
+
+ghost { from Rattle.tiny_keccak.specs use keccak256 as keccak256_of, sha3_256, shake128, tuple_hash };
+
+/// The hash of two words one after the other, as in a mapping's slot or a tree of hashes. Nothing is copied.
+#[total]
+pub fn hash_pair(left: &[u8; 32], right: &[u8; 32]) -> [u8; 32]
+    ensures { result ≡ keccak256_of (left.now ++ right.now) }
+{
+    let mut hasher = Keccak::v256();
+    hasher.update(left);
+    hasher.update(right);
+    let mut digest = [0; 32];
+    hasher.finalize(&mut digest);
+    digest
+}
+
+/// The same message by SHA3-256, whose padding differs in one byte.
+#[total]
+pub fn sha3_pair(left: &[u8; 32], right: &[u8; 32]) -> [u8; 32]
+    ensures { result ≡ sha3_256 (left.now ++ right.now) }
+{
+    let mut hasher = Sha3::v256();
+    hasher.update(left);
+    hasher.update(right);
+    let mut digest = [0; 32];
+    hasher.finalize(&mut digest);
+    digest
+}
+
+/// 48 bytes of SHAKE128 for a seed, asked for in two pieces.
+#[total]
+pub fn expand(seed: &[u8]) -> ([u8; 16], [u8; 32])
+    ensures { result.0 ++ result.1 ≡ shake128 seed.now 48 }
+{
+    let mut shake = Shake::v128();
+    shake.update(seed);
+    let mut first = [0; 16];
+    let mut second = [0; 32];
+    shake.squeeze(&mut first);
+    shake.squeeze(&mut second);
+    (first, second)
+}
+
+/// TupleHash128 of a name and a value. Moving a byte from one to the other gives another list.
+#[total]
+pub fn hash_entry(name: &[u8], value: &[u8]) -> [u8; 32]
+    ensures { result ≡ tuple_hash 256 [ name.now, value.now ] 32 [] }
+{
+    let mut hasher = TupleHash::v128(b"");
+    hasher.update(name);
+    hasher.update(value);
+    let mut digest = [0; 32];
+    hasher.finalize(&mut digest);
+    digest
+}
+
+/// Prints bytes in hexadecimal.
+#[unconfined]
+fn show(what: &str, bytes: &[u8]) {
+    print!("{}: ", what);
+    for byte in bytes {
+        print!("{:02x}", byte);
+    }
+    println!();
+}
+
+#[unconfined]
+fn main() {
+    show("keccak256 of nothing", &keccak256(b""));
+    show("keccak256 of transfer(address,uint256)", &keccak256(b"transfer(address,uint256)"));
+    let left = keccak256(b"left");
+    let right = keccak256(b"right");
+    let pair = hash_pair(&left, &right);
+    show("the pair", &pair);
+    show("the pair by SHA3-256", &sha3_pair(&left, &right));
+    let (first, second) = expand(b"seed");
+    show("SHAKE128, 16 bytes", &first);
+    show("and the next 32", &second);
+    show("TupleHash128 of (ab, c)", &hash_entry(b"ab", b"c"));
+    show("TupleHash128 of (a, bc)", &hash_entry(b"a", b"bc"));
+    let mut whole = [0u8; 64];
+    whole[..32].copy_from_slice(&left);
+    whole[32..].copy_from_slice(&right);
+    assert!(pair == keccak256(&whole) && pair != sha3_pair(&left, &right));
+}

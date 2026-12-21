@@ -1,0 +1,15 @@
+{
+  "name": "tiny-keccak-rattle",
+  "owner": {
+    "name": "jiayaoqijia",
+    "url": "https://github.com/jiayaoqijia"
+  },
+  "description": "Use tiny-keccak-rattle, the crate tiny-keccak 2.0.2 with proofs, for Rattle: Keccak-256 as in Ethereum, SHA-3, SHAKE, cSHAKE, KMAC, TupleHash and ParallelHash.",
+  "plugins": [
+    {
+      "name": "tiny-keccak-rattle",
+      "source": "./",
+      "description": "Use tiny-keccak-rattle, the crate tiny-keccak 2.0.2 with proofs, for Rattle: Keccak-256 as in Ethereum, SHA-3, SHAKE, cSHAKE, KMAC, TupleHash and ParallelHash."
+    }
+  ]
+}

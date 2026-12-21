@@ -1,0 +1,23 @@
+-- Copyright 2026 The tiny-keccak-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.example.crate.needs use hash_entry-returns-goal
+from native.List use replicate
+from std.List use [], ◌∷◌
+
+pub ruleset default_tactic = (auto)
+
+-- The contracts of the library, one call after the other. 256 is the capacity in bits, and [] the customization
+-- string.
+pub hash_entry-returns {𝓁} : hash_entry-returns-goal {𝓁}
+unfolding replicate
+hash_entry-returns known =
+    let name = known.args.name.now in
+    let value = known.args.value.now in
+    let first = known.update.ensures.value (256, []) [] known.v128-hasher.ensures.value in
+    let second = known.update-2.ensures.value (256, []) [ name ] first in
+    known.finalize.ensures.taken (256, []) [ name, value ] second
